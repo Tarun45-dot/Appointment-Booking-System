@@ -1,52 +1,32 @@
-name: MedCare CI Build
+version: 0.2
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+phases:
+  install:
+    runtime-versions:
+      nodejs: 24
+    commands:
+      - echo "Installing frontend dependencies"
+      - npm --prefix client ci
+      - echo "Installing backend dependencies"
+      - npm --prefix server ci
 
-jobs:
-  frontend:
-    runs-on: ubuntu-latest
+  pre_build:
+    commands:
+      - echo "Checking backend syntax"
+      - node --check server/server.js
+      - echo "Running backend security audit"
+      - npm --prefix server audit --audit-level=high
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  build:
+    commands:
+      - echo "Building MedCare frontend"
+      - npm --prefix client run build
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
+  post_build:
+    commands:
+      - echo "Build process finished"
 
-      - name: Install frontend dependencies
-        working-directory: client
-        run: npm ci
-
-      - name: Build frontend
-        working-directory: client
-        run: npm run build
-
-  backend:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Install backend dependencies
-        working-directory: server
-        run: npm ci
-
-      - name: Check backend syntax
-        working-directory: server
-        run: node --check server.js
-
-      - name: Security audit
-        working-directory: server
-        run: npm audit --audit-level=high
+artifacts:
+  base-directory: client/dist
+  files:
+    - '**/*'
