@@ -1,22 +1,52 @@
-version: 0.2
+name: MedCare CI Build
 
-phases:
-  install:
-    runtime-versions:
-      nodejs: 20
-    commands:
-      - echo "Installing server dependencies..."
-      - cd server && npm install && cd ..
-      - echo "Installing client dependencies..."
-      - cd client && npm install && cd ..
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
-  build:
-    commands:
-      - echo "Building React frontend..."
-      - cd client && npm run build && cd ..
-      - echo "Build completed successfully"
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
 
-artifacts:
-  files:
-    - '**/*'
-  discard-paths: no
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: client
+        run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Check backend syntax
+        working-directory: server
+        run: node --check server.js
+
+      - name: Security audit
+        working-directory: server
+        run: npm audit --audit-level=high
